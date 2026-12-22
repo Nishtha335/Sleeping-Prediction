@@ -1,0 +1,412 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sleep Quality Predictor</title>
+<meta name="claude:search" content="A student ePortfolio for a machine learning course project that predicts sleep quality from lifestyle and health data. Sections cover the dataset, preprocessing, Decision Tree, Random Forest and KNN models, tuning, results and conclusions, with interactive charts. Looks like a project portfolio or data science report website.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky top nav, dark night-sky hero, then light/dark content sections in one 920px column. Bars are drawn from data in JS. */
+:root{
+  --bg:#F2F5FA; --surface:#FFFFFF; --ink:#14213D; --muted:#56657F; --line:#D5DEEB;
+  --accent:#2457C5; --accent-soft:#E3ECFB; --warn-bg:#FFF4D6; --warn-line:#E3B53C;
+  --hero-bg:#101A33; --hero-fg:#F2F5FA; --hero-muted:#AEBBD6; --moon:#F6D77A; --chip:#243456;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0C1322; --surface:#131C31; --ink:#E6ECF7; --muted:#9BAAC5; --line:#25314D;
+  --accent:#78AEFF; --accent-soft:#1B2A4A; --warn-bg:#2E2810; --warn-line:#B8932B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C1322; --surface:#131C31; --ink:#E6ECF7; --muted:#9BAAC5; --line:#25314D;
+  --accent:#78AEFF; --accent-soft:#1B2A4A; --warn-bg:#2E2810; --warn-line:#B8932B; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+.wrap{max-width:920px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* nav */
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:56px}
+.brand{font-family:var(--display);font-weight:700;white-space:nowrap;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
+.brand i{width:14px;height:14px;border-radius:50%;background:var(--moon);box-shadow:inset -4px -2px 0 0 var(--surface)}
+.links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1}
+.links::-webkit-scrollbar{display:none}
+.links a{color:var(--muted);text-decoration:none;font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.links a:hover{color:var(--ink)}
+.links a.on{color:var(--accent);background:var(--accent-soft);font-weight:500}
+
+/* hero */
+.hero{background:var(--hero-bg);color:var(--hero-fg);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center;padding-block:64px}
+.hero h1{font-size:clamp(2.3rem,6vw,3.6rem);font-weight:700;letter-spacing:-.02em}
+.hero p{color:var(--hero-muted);font-size:1.12rem;margin:16px 0 24px;max-width:46ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--chip);color:var(--hero-fg);font-size:13px;padding:5px 12px;border-radius:99px}
+.hero svg{width:100%;height:auto;max-width:100%}
+.meta{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:28px;font-size:14px;color:var(--hero-muted)}
+.meta b{color:var(--hero-fg);font-weight:500}
+
+/* sections */
+section{padding-block:56px;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.phase{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+h2{font-size:clamp(1.7rem,4vw,2.2rem);font-weight:700;letter-spacing:-.01em;margin-bottom:20px}
+h3{font-size:1.15rem;font-weight:600;margin:32px 0 12px}
+.lead{max-width:68ch}
+.lead p{margin:0 0 14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:28px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 16px}
+.stat b{display:block;font-family:var(--display);font-size:2rem;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.note{border-radius:8px;padding:14px 16px;margin:20px 0;background:var(--accent-soft);font-size:15px}
+.note.warn{background:var(--warn-bg);border:1px solid var(--warn-line)}
+.note b{font-weight:600}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--accent-soft);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.hl td{background:var(--accent-soft);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+code,.mono{font-family:var(--mono);font-size:.88em}
+
+/* pipeline */
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.pipe span{background:var(--accent);color:var(--surface);padding:8px 14px;border-radius:8px;font-size:14px;font-weight:500}
+:root[data-theme="dark"] .pipe span{color:#0C1322}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pipe span{color:#0C1322}}
+.pipe em{color:var(--muted);font-style:normal}
+
+/* bars */
+.bars{display:grid;gap:10px;margin:16px 0}
+.bar{display:grid;grid-template-columns:minmax(96px,170px) 1fr 64px;gap:12px;align-items:center;font-size:14px}
+.bar .lab{min-width:0;overflow-wrap:anywhere}
+.track{height:20px;background:var(--accent-soft);border-radius:5px;overflow:hidden}
+.fill{height:100%;background:var(--accent);border-radius:5px;width:0;transition:width .5s ease}
+.bar .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.cap{font-size:13px;color:var(--muted);margin:6px 0 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.ctl button,.tabs button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 14px;border-radius:8px;cursor:pointer}
+.ctl button[aria-pressed="true"],.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+:root[data-theme="dark"] .ctl button[aria-pressed="true"],:root[data-theme="dark"] .tabs button[aria-selected="true"]{color:#0C1322}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ctl button[aria-pressed="true"],:root:not([data-theme="light"]) .tabs button[aria-selected="true"]{color:#0C1322}}
+
+/* model tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.panel h3{margin-top:0}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:8px 16px;font-size:15px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.mets{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:18px}
+.mets div{background:var(--bg);border-radius:8px;padding:10px 12px}
+.mets b{display:block;font-family:var(--display);font-size:1.3rem;font-variant-numeric:tabular-nums}
+.mets span{font-size:12px;color:var(--muted)}
+ul.pts{padding-left:20px;margin:12px 0}
+ul.pts li{margin:6px 0}
+.ph{background:var(--warn-bg);border-radius:4px;padding:0 4px}
+.about{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card h3{margin:0 0 8px;font-size:1rem}
+footer{padding-block:28px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+@media (max-width:720px){
+  .hero .wrap{grid-template-columns:1fr;padding-block:40px}
+  .hero svg{max-width:340px}
+  .bar{grid-template-columns:1fr 56px;gap:4px 10px}
+  .bar .lab{grid-column:1 / -1}
+  .kv{grid-template-columns:1fr;gap:2px}.kv dd{margin-bottom:10px}
+}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}html{scroll-behavior:auto}}
+</style>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><i></i>Sleep Quality Predictor</a>
+    <div class="links" id="links">
+      <a href="#overview">Overview</a><a href="#dataset">Dataset</a><a href="#preprocessing">Preprocessing</a><a href="#models">Models</a><a href="#tuning">Tuning</a><a href="#results">Results</a><a href="#interpretation">Interpretation</a><a href="#conclusion">Conclusion</a><a href="#files">Files</a><a href="#about">About</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <h1>Sleep Quality Predictor</h1>
+      <p>A machine learning project that predicts how well a person sleeps from lifestyle and health data.</p>
+      <div class="chips"><span class="chip">Decision Tree</span><span class="chip">Random Forest</span><span class="chip">KNN</span><span class="chip">GridSearchCV</span><span class="chip">Python · scikit-learn</span></div>
+      <div class="meta"><span><b>Nishtha Sharma</b></span><span>BTech, CSE Core</span></div>
+    </div>
+    <svg viewBox="0 0 400 260" role="img" aria-label="Crescent moon over a sleep wave">
+      <text x="10" y="22" fill="#AEBBD6" font-size="12" font-family="Inter,sans-serif">Quality of Sleep: 4 – 9</text>
+      <circle cx="310" cy="70" r="34" fill="#F6D77A"/><circle cx="326" cy="60" r="32" fill="#101A33"/>
+      <g fill="#F2F5FA"><circle cx="60" cy="60" r="2"/><circle cx="130" cy="90" r="1.6"/><circle cx="220" cy="40" r="2.2"/><circle cx="250" cy="120" r="1.6"/><circle cx="375" cy="140" r="2"/><circle cx="170" cy="30" r="1.4"/></g>
+      <path d="M10 190 C60 160 100 165 150 190 S240 215 280 180 S350 120 390 170" fill="none" stroke="#7FCDEB" stroke-width="4" stroke-linecap="round"/>
+      <path d="M10 220 C70 200 120 215 170 205 S270 205 390 200" fill="none" stroke="#6F7F9E" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="overview">
+  <h2>Project overview</h2>
+  <div class="lead">
+    <p>Good sleep affects health, focus and daily performance. This project asks one question: <b>can we predict a person's sleep quality from their habits and health measurements?</b> We treated it as a <b>multi-class classification</b> problem. The target, <i>Quality of Sleep</i>, has six values from 4 to 9, where higher is better.</p>
+    <p>We trained three algorithms (Decision Tree, Random Forest and K-Nearest Neighbors) on the Sleep Health and Lifestyle dataset and compared them on accuracy, precision, recall and F1-score. The Decision Tree was also tuned with a 90-combination grid search.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>374</b><span>records</span></div>
+    <div class="stat"><b>27</b><span>input features</span></div>
+    <div class="stat"><b>6</b><span>sleep-quality classes</span></div>
+    <div class="stat"><b>98.67%</b><span>best test accuracy</span></div>
+  </div>
+  <div class="note"><b>Sustainable Development Goals:</b> SDG 3 (Good Health and Well-being) and SDG 8 (Decent Work and Economic Growth).</div>
+  <h3>Pipeline</h3>
+  <div class="pipe"><span>Data cleaning</span><em>→</em><span>Preprocessing</span><em>→</em><span>Model training</span><em>→</em><span>Tuning</span><em>→</em><span>Evaluation</span></div>
+</section>
+
+<section id="dataset">
+  <h2>Dataset</h2>
+  <div class="lead"><p>We used the <b>Sleep Health and Lifestyle dataset</b> (374 rows, 13 columns) for all modelling. Person ID is only an identifier, so it was dropped. A second dataset, <b>Sleep Time Prediction</b> (2,000 rows, 7 columns), was cleaned and explored but not used for the classification models.</p></div>
+  <ul class="pts">
+    <li>Sleep Health and Lifestyle Dataset (Kaggle): used for modelling <span class="ph">[add link]</span></li>
+    <li>Sleep Time Prediction (Kaggle): used for data exploration <span class="ph">[add link]</span></li>
+  </ul>
+  <div class="tw"><table>
+    <thead><tr><th>Attribute</th><th>Description</th><th>Type</th><th>Range</th></tr></thead>
+    <tbody>
+      <tr><td>Gender</td><td>Gender of the person</td><td>Categorical</td><td>Male, Female</td></tr>
+      <tr><td>Age</td><td>Age in years</td><td>Numerical</td><td>27 – 59</td></tr>
+      <tr><td>Occupation</td><td>Occupation</td><td>Categorical</td><td>11 occupations</td></tr>
+      <tr><td>Sleep Duration</td><td>Hours slept per day</td><td>Numerical</td><td>5.8 – 8.5</td></tr>
+      <tr><td>Physical Activity Level</td><td>Daily activity level</td><td>Numerical</td><td>30 – 90</td></tr>
+      <tr><td>Stress Level</td><td>Self-rated stress</td><td>Numerical</td><td>3 – 8</td></tr>
+      <tr><td>BMI Category</td><td>Body-weight category</td><td>Categorical</td><td>Normal, Overweight, Obese</td></tr>
+      <tr><td>Blood Pressure</td><td>Split into systolic and diastolic</td><td>Numerical</td><td>115 – 142 / 75 – 95</td></tr>
+      <tr><td>Heart Rate</td><td>Resting heart rate</td><td>Numerical</td><td>65 – 86</td></tr>
+      <tr><td>Daily Steps</td><td>Steps per day</td><td>Numerical</td><td>3,000 – 10,000</td></tr>
+      <tr><td>Sleep Disorder</td><td>Diagnosed disorder</td><td>Categorical</td><td>None, Sleep Apnea, Insomnia</td></tr>
+      <tr class="hl"><td>Quality of Sleep</td><td>Target variable</td><td>Ordinal</td><td>4 – 9</td></tr>
+    </tbody></table></div>
+  <h3>Target distribution</h3>
+  <div class="bars" id="b-target"></div>
+  <p class="cap">Scores 4 and 5 are rare (5 and 7 records), which matters later when reading the metrics.</p>
+</section>
+
+<section id="preprocessing">
+  <div class="phase">Phase 1</div>
+  <h2>Data preprocessing</h2>
+  <div class="tw"><table>
+    <thead><tr><th>Issue found</th><th>Action taken</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>219 blank values in Sleep Disorder (58.6%)</td><td>Blank means no disorder, so filled with "None"</td><td>None 219 · Apnea 78 · Insomnia 77</td></tr>
+      <tr><td>Blood Pressure stored as text ("126/83")</td><td>Split into Systolic BP and Diastolic BP</td><td>Two numeric columns</td></tr>
+      <tr><td>BMI had both "Normal" and "Normal Weight"</td><td>Merged into "Normal"</td><td>Normal 216 · Overweight 148 · Obese 10</td></tr>
+      <tr><td>Person ID is not a predictor</td><td>Dropped</td><td>13 columns remain</td></tr>
+      <tr><td>Text categories</td><td>One-hot encoding</td><td>27 features + 1 target</td></tr>
+      <tr><td>Extreme values (Sleep Time dataset: 6 below 1 h, 39 above 12 h)</td><td>Inspected with boxplots, kept (exploration only)</td><td>0.30% and 1.95% of rows</td></tr>
+    </tbody></table></div>
+  <h3>Train-test split and scaling</h3>
+  <div class="lead"><p>The data was split <b>80:20 with stratification</b> (299 training rows and 75 test rows). StandardScaler, <span class="mono">z = (x − μ) / σ</span>, was used for KNN and fitted on the training data only, to avoid information leakage.</p></div>
+  <div class="note warn"><b>Data check:</b> 242 of 374 records repeat another record's features, and 55 of the 75 test rows have an identical row in training. We kept identical rows together during cross-validation and discuss the effect on accuracy under Conclusion.</div>
+</section>
+
+<section id="models">
+  <div class="phase">Phase 2</div>
+  <h2>Model development and training</h2>
+  <div class="tabs" role="tablist" id="mtabs"></div>
+  <div class="panel" id="mpanel" role="tabpanel"></div>
+  <p class="cap">Metrics are on the 75 test rows with default settings.</p>
+  <div class="note"><b>Lesson learned:</b> our first KNN was trained on unscaled data but tested on scaled data, and it predicted one class for every row. Retraining on correctly scaled data fixed it.</div>
+</section>
+
+<section id="tuning">
+  <div class="phase">Phase 3</div>
+  <h2>Hyperparameter tuning</h2>
+  <div class="lead"><p>The Decision Tree was tuned with GridSearchCV and 5-fold grouped cross-validation: <b>90 combinations × 5 folds = 450 fits</b>.</p></div>
+  <div class="tw"><table>
+    <thead><tr><th>Parameter</th><th>Values searched</th><th>Best</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">criterion</td><td>gini, entropy</td><td>gini</td></tr>
+      <tr><td class="mono">max_depth</td><td>3, 5, 10, 15, None</td><td>5</td></tr>
+      <tr><td class="mono">min_samples_split</td><td>2, 5, 10</td><td>2</td></tr>
+      <tr><td class="mono">min_samples_leaf</td><td>1, 2, 4</td><td>1</td></tr>
+    </tbody></table></div>
+  <h3>Top 5 trials</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Trial</th><th>criterion</th><th class="n">max_depth</th><th class="n">split</th><th class="n">leaf</th><th class="n">CV accuracy</th></tr></thead>
+    <tbody>
+      <tr class="hl"><td>DT_01</td><td>gini</td><td class="n">5</td><td class="n">2</td><td class="n">1</td><td class="n">95.50%</td></tr>
+      <tr><td>DT_02</td><td>gini</td><td class="n">5</td><td class="n">5</td><td class="n">1</td><td class="n">94.92%</td></tr>
+      <tr><td>DT_03</td><td>gini</td><td class="n">15</td><td class="n">2</td><td class="n">1</td><td class="n">94.73%</td></tr>
+      <tr><td>DT_04</td><td>gini</td><td class="n">10</td><td class="n">2</td><td class="n">1</td><td class="n">94.73%</td></tr>
+      <tr><td>DT_05</td><td>entropy</td><td class="n">5</td><td class="n">2</td><td class="n">1</td><td class="n">94.73%</td></tr>
+    </tbody></table></div>
+  <h3>Effect of max_depth (average CV accuracy)</h3>
+  <div class="bars" id="b-depth"></div>
+  <p class="cap">Axis starts at 80%. Depth 3 under-fits; depths 10, 15 and None are identical because the tree stops growing earlier.</p>
+  <ul class="pts">
+    <li><code>max_depth</code> had the largest effect (8.3 points between best and worst average).</li>
+    <li><code>min_samples_leaf = 1</code> was best; larger leaves lost about 1 point on this small dataset.</li>
+    <li>Tuning gave a <b>95.50% CV accuracy</b>, but the tuned tree scored the same 93.33% on the test set as the default tree.</li>
+  </ul>
+</section>
+
+<section id="results">
+  <div class="phase">Phase 4</div>
+  <h2>Optimal parameters and results</h2>
+  <div class="ctl" id="mctl" role="group" aria-label="Metric"></div>
+  <div class="bars" id="b-results"></div>
+  <div class="ctl" role="group" aria-label="Axis"><button id="axbtn" aria-pressed="false">Start axis at 0</button></div>
+  <p class="cap" id="rescap"></p>
+  <div class="tw"><table>
+    <thead><tr><th>Model</th><th class="n">Accuracy</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th><th class="n">Errors / 75</th></tr></thead>
+    <tbody>
+      <tr class="hl"><td>Random Forest (27 features)</td><td class="n">98.67%</td><td class="n">0.9872</td><td class="n">0.9867</td><td class="n">0.9866</td><td class="n">1</td></tr>
+      <tr class="hl"><td>Decision Tree, reduced (10 features)</td><td class="n">98.67%</td><td class="n">0.9872</td><td class="n">0.9867</td><td class="n">0.9866</td><td class="n">1</td></tr>
+      <tr><td>Decision Tree, default</td><td class="n">93.33%</td><td class="n">0.9343</td><td class="n">0.9333</td><td class="n">0.9312</td><td class="n">5</td></tr>
+      <tr><td>Decision Tree, tuned (depth 5)</td><td class="n">93.33%</td><td class="n">0.9343</td><td class="n">0.9333</td><td class="n">0.9312</td><td class="n">5</td></tr>
+      <tr><td>KNN (scaled, k = 5)</td><td class="n">93.33%</td><td class="n">0.9218</td><td class="n">0.9333</td><td class="n">0.9270</td><td class="n">5</td></tr>
+    </tbody></table></div>
+  <div class="note">Removing the 17 features with zero importance lifted the Decision Tree from 93.33% to 98.67%: four test predictions changed, all in the right direction.</div>
+</section>
+
+<section id="interpretation">
+  <div class="phase">Phase 5</div>
+  <h2>Feature importance and interpretation</h2>
+  <div class="bars" id="b-feat"></div>
+  <p class="cap">Top features by Decision Tree importance (%). The other 17 features score zero.</p>
+  <ul class="pts">
+    <li><b>Sleep Duration and Stress Level dominate:</b> together 58.68% of the importance; the top four features carry 86.71%.</li>
+    <li><b>Ensembling helps:</b> Random Forest reached 98.67% with no tuning.</li>
+    <li><b>Occupation_Doctor</b> ranks fourth, which probably reflects this sample's score pattern rather than a general rule.</li>
+  </ul>
+</section>
+
+<section id="conclusion">
+  <h2>Conclusions</h2>
+  <div class="about">
+    <div class="card"><h3>Best accuracy</h3>Random Forest and the reduced Decision Tree, tied at 98.67%.</div>
+    <div class="card"><h3>Best tuned CV accuracy</h3>95.50% (gini, depth 5, split 2, leaf 1).</div>
+    <div class="card"><h3>Key finding</h3>Sleep duration and stress level are the strongest predictors of sleep quality.</div>
+    <div class="card"><h3>Biggest lesson</h3>Scaling and data leakage matter as much as the choice of model.</div>
+  </div>
+  <h3>Limitations</h3>
+  <ul class="pts">
+    <li>Repeated records make accuracy optimistic for completely new people.</li>
+    <li>The test set has 75 rows, so one error moves accuracy by 1.33 points.</li>
+    <li>Scores 4 and 5 are rare (one test row each), so weighted metrics say little about them.</li>
+    <li>Only the Decision Tree was tuned.</li>
+  </ul>
+  <h3>Future work</h3>
+  <ul class="pts">
+    <li>Tune Random Forest and KNN with the same grouped cross-validation.</li>
+    <li>Use a group-based hold-out test set and report per-class results.</li>
+    <li>Collect more data for the rare sleep-quality scores.</li>
+  </ul>
+</section>
+
+<section id="files">
+  <div class="phase">Project resources</div>
+  <h2>Project files</h2>
+  <p class="lead">Download the notebook, analysis workbook, presentation and final project report below.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Item</th><th>Description</th><th>Download</th></tr></thead>
+    <tbody>
+      <tr><td><b>Jupyter Notebook</b></td><td>Python notebook containing the machine-learning workflow and experiments.</td><td><a href="Sleep_Quality_Predictor_Notebook.zip" download>Download notebook (.zip)</a></td></tr>
+      <tr><td><b>Analysis Workbook</b></td><td>Excel workbook with project analysis and model-tuning results.</td><td><a href="Sleep_Quality_Project_Analysis_Final.xlsx" download>Download workbook (.xlsx)</a></td></tr>
+      <tr><td><b>Project Presentation</b></td><td>Slides summarising the dataset, preprocessing, algorithms and results.</td><td><a href="Sleep_Quality_Predictor_Presentation.pptx" download>Download presentation (.pptx)</a></td></tr>
+      <tr><td><b>Final Project Report</b></td><td>Detailed report covering methodology, evaluation, interpretation and limitations.</td><td><a href="Sleep_Quality_Predictor_Project_Report_Final.pdf" download>Download report (.pdf)</a></td></tr>
+    </tbody></table></div>
+  <div class="note"><b>Tip:</b> Keep the HTML portfolio and all four project files in the same folder so the download links work when you open the portfolio locally or host it online.</div>
+</section>
+
+<section id="about">
+  <h2>About</h2>
+  <div class="about">
+    <div class="card"><h3>About me</h3><p>My name is Nishtha Sharma, and I am a BTech student in CSE Core. I am interested in learning programming, data analysis and machine learning concepts. I aim to strengthen my technical knowledge through coursework and practical projects.</p></div>
+    <div class="card"><h3>My contribution</h3><p>For this project, I contributed to data cleaning and preprocessing and helped with the Decision Tree algorithm.</p></div>
+    <div class="card"><h3>Project team</h3><p>Nishtha Sharma, Avipsa Gon and Pooja Singh.</p></div>
+    <div class="card"><h3>Contact</h3><p><a href="mailto:335nishthasharma@gmail.com">335nishthasharma@gmail.com</a></p></div>
+  </div>
+</section>
+
+</main>
+<footer><div class="wrap">Sleep Quality Predictor · Machine learning course project · Python, scikit-learn</div></footer>
+
+<script>
+(function(){
+  function bars(id,rows,o){
+    var el=document.getElementById(id);if(!el)return;
+    var min=o.min||0,max=o.max;el.innerHTML="";
+    rows.forEach(function(r){
+      var d=document.createElement("div");d.className="bar";
+      d.innerHTML='<div class="lab"></div><div class="track"><div class="fill"></div></div><div class="val"></div>';
+      d.children[0].textContent=r[0];d.children[2].textContent=o.fmt?o.fmt(r[1]):r[1];
+      d.querySelector(".fill").style.width=Math.max(0,(r[1]-min)/(max-min)*100)+"%";
+      el.appendChild(d);
+    });
+  }
+  var pct=function(v){return v.toFixed(2)+"%"};
+  bars("b-target",[["Score 4",5],["Score 5",7],["Score 6",105],["Score 7",77],["Score 8",109],["Score 9",71]],{max:120});
+  bars("b-depth",[["max_depth 3",84.61],["max_depth 5",92.95],["max_depth 10",92.74],["max_depth 15",92.74],["max_depth None",92.74]],{min:80,max:100,fmt:pct});
+  bars("b-feat",[["Sleep Duration",29.76],["Stress Level",28.92],["BMI: Normal",16.28],["Occupation: Doctor",11.75],["Age",6.42],["Daily Steps",4.49]],{max:32,fmt:pct});
+
+  /* model tabs */
+  var M=[
+    {n:"Decision Tree",d:"Splits data with if/else questions on features. Easy to read and gives feature importance.",h:"At each node, picks the feature and threshold that best separates the classes, then repeats until leaves are pure or a limit is reached.",f:"Gini = 1 − Σ pᵢ² (pᵢ = share of class i in the node)",s:"random_state 42. Defaults: gini, no depth limit, split 2, leaf 1. Tuned: gini, depth 5.",m:["93.33%","0.9343","0.9333","0.9312"]},
+    {n:"Random Forest",d:"100 trees trained on random samples vote on the answer, which reduces over-fitting.",h:"Builds many trees on random bootstrap samples with random feature subsets; the majority vote is the prediction.",f:"ŷ = mode{ T₁(x), T₂(x), …, T₁₀₀(x) }",s:"n_estimators 100, random_state 42, 27 features.",m:["98.67%","0.9872","0.9867","0.9866"]},
+    {n:"KNN",d:"Predicts the most common class among the 5 nearest records. Needs scaled features.",h:"Finds the k closest training records and returns their most common sleep-quality score.",f:"d(x, x′) = √ Σ (xⱼ − x′ⱼ)²",s:"k = 5, Euclidean distance, StandardScaler (fit on training data only).",m:["93.33%","0.9218","0.9333","0.9270"]}
+  ];
+  var tabs=document.getElementById("mtabs"),panel=document.getElementById("mpanel");
+  function showM(i){
+    Array.prototype.forEach.call(tabs.children,function(b,j){b.setAttribute("aria-selected",j===i?"true":"false")});
+    var m=M[i];
+    panel.innerHTML='<h3></h3><p style="margin:0 0 16px"></p><dl class="kv"><dt>How it decides</dt><dd></dd><dt>Key formula</dt><dd class="mono"></dd><dt>Settings used</dt><dd></dd></dl><div class="mets"></div>';
+    panel.querySelector("h3").textContent=m.n;
+    panel.querySelector("p").textContent=m.d;
+    var dd=panel.querySelectorAll("dd");dd[0].textContent=m.h;dd[1].textContent=m.f;dd[2].textContent=m.s;
+    var lab=["Accuracy","Precision","Recall","F1-score"];
+    panel.querySelector(".mets").innerHTML=m.m.map(function(v,k){return '<div><b>'+v+'</b><span>'+lab[k]+'</span></div>'}).join("");
+  }
+  M.forEach(function(m,i){var b=document.createElement("button");b.type="button";b.setAttribute("role","tab");b.textContent=m.n;b.onclick=function(){showM(i)};tabs.appendChild(b)});
+  showM(1);
+
+  /* results chart */
+  var R=[["Random Forest",98.67,.9872,.9867,.9866],["DT (10 features)",98.67,.9872,.9867,.9866],["DT default",93.33,.9343,.9333,.9312],["DT tuned",93.33,.9343,.9333,.9312],["KNN",93.33,.9218,.9333,.9270]];
+  var MT=["Accuracy","Precision","Recall","F1-score"],cur=0,zero=false;
+  var ctl=document.getElementById("mctl"),ax=document.getElementById("axbtn"),cap=document.getElementById("rescap");
+  function draw(){
+    Array.prototype.forEach.call(ctl.children,function(b,i){b.setAttribute("aria-pressed",i===cur?"true":"false")});
+    var acc=cur===0,min=zero?0:(acc?85:.85),max=acc?100:1;
+    bars("b-results",R.map(function(r){return [r[0],r[cur+1]]}),{min:min,max:max,fmt:acc?pct:function(v){return v.toFixed(4)}});
+    ax.setAttribute("aria-pressed",zero?"true":"false");
+    ax.textContent=zero?"Zoom axis":"Start axis at 0";
+    cap.textContent=MT[cur]+" of every model on 75 test records. "+(zero?"Axis starts at 0.":"Axis starts at "+(acc?"85%":"0.85")+".");
+  }
+  MT.forEach(function(t,i){var b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=function(){cur=i;draw()};ctl.appendChild(b)});
+  ax.onclick=function(){zero=!zero;draw()};
+  draw();
+
+  /* nav scroll-spy */
+  var links=document.querySelectorAll("#links a"),secs=[];
+  links.forEach(function(a){
+    var s=document.querySelector(a.getAttribute("href"));secs.push(s);
+    a.addEventListener("click",function(e){e.preventDefault();s.scrollIntoView({behavior:"smooth"})});
+  });
+  document.querySelector(".brand").addEventListener("click",function(e){e.preventDefault();window.scrollTo({top:0,behavior:"smooth"})});
+  function spy(){
+    var y=window.scrollY+120,on=-1;
+    secs.forEach(function(s,i){if(s.offsetTop<=y)on=i});
+    links.forEach(function(a,i){
+      var act=i===on;a.classList.toggle("on",act);
+      if(act){var c=document.getElementById("links");var l=a.offsetLeft-20;if(Math.abs(c.scrollLeft-l)>c.clientWidth/2)c.scrollTo({left:l})}
+    });
+  }
+  window.addEventListener("scroll",spy,{passive:true});spy();
+})();
+</script>
+
+</body></html>
